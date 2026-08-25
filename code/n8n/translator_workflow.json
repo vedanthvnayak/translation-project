@@ -1,0 +1,81 @@
+{
+  "name": "Quick Language Translator",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "translate",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "aaaa1111-1111-4111-8111-111111111111",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -220,
+        0
+      ],
+      "webhookId": "aaaa1111-1111-4111-8111-111111111111"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8000/translate",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ text: $json.body.text, source_lang: $json.body.source_lang || 'en', target_lang: $json.body.target_lang, tone: $json.body.tone || 'match the source' }) }}",
+        "options": {}
+      },
+      "id": "aaaa2222-2222-4222-8222-222222222222",
+      "name": "Call Translator API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Turn the translator's JSON into a readable message.\nconst r = $json;\nconst mark = { high: '[HIGH]', medium: '[MEDIUM]', low: '[LOW]' }[r.confidence] || '[?]';\n\nlet msg = `TRANSLATION\\n${r.translation}\\n\\n${mark} confidence\\n${r.confidence_reason}`;\n\nif (r.glossary_consulted) {\n  msg += `\\n\\nGlossary was consulted: ${r.glossary_hits.join(', ')}`;\n} else {\n  msg += `\\n\\nGlossary not consulted - the agent found nothing idiomatic.`;\n}\n\nif (r.idioms_flagged?.length) {\n  msg += `\\n\\nIDIOMS FLAGGED (${r.idioms_flagged.length})`;\n  for (const f of r.idioms_flagged) {\n    msg += `\\n- \"${f.phrase}\": ${f.suggested_handling}`;\n  }\n}\n\nreturn [{ json: { message: msg, ...r } }];"
+      },
+      "id": "aaaa3333-3333-4333-8333-333333333333",
+      "name": "Format Message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Call Translator API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call Translator API": {
+      "main": [
+        [
+          {
+            "node": "Format Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

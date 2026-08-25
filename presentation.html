@@ -1,0 +1,739 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Idiom Problem</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --paper:#F1F0F4; --card:#FBFAFC; --sunk:#E7E5EC;
+  --ink:#1A1B2E; --ink-soft:#4A4C63; --ink-faint:#7B7D93;
+  --rule:rgba(26,27,46,.14); --rule-soft:rgba(26,27,46,.07);
+  --accent:#3B3AAE; --accent-soft:rgba(59,58,174,.10);
+  --good:#2E7D5B; --warn:#9A6A15; --bad:#C2413B;
+  --good-bg:rgba(46,125,91,.11); --warn-bg:rgba(154,106,21,.12); --bad-bg:rgba(194,65,59,.11);
+  --run:#0F5F52; --run-bg:rgba(15,95,82,.09); --run-rule:rgba(15,95,82,.3);
+  --shadow:0 1px 1px rgba(26,27,46,.03),0 3px 6px rgba(26,27,46,.04),0 10px 20px rgba(26,27,46,.045);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#14151F; --card:#1C1E2B; --sunk:#0F1017;
+  --ink:#E6E7EE; --ink-soft:#A8AABC; --ink-faint:#767991;
+  --rule:rgba(230,231,238,.16); --rule-soft:rgba(230,231,238,.08);
+  --accent:#9698F5; --accent-soft:rgba(150,152,245,.14);
+  --good:#5FBE90; --warn:#D6A24C; --bad:#EE8079;
+  --good-bg:rgba(95,190,144,.13); --warn-bg:rgba(214,162,76,.14); --bad-bg:rgba(238,128,121,.13);
+  --run:#5FD1B8; --run-bg:rgba(95,209,184,.11); --run-rule:rgba(95,209,184,.32);
+  --shadow:0 1px 1px rgba(0,0,0,.2),0 3px 6px rgba(0,0,0,.24),0 10px 24px rgba(0,0,0,.28);
+}}
+:root[data-theme="dark"]{
+  --paper:#14151F; --card:#1C1E2B; --sunk:#0F1017;
+  --ink:#E6E7EE; --ink-soft:#A8AABC; --ink-faint:#767991;
+  --rule:rgba(230,231,238,.16); --rule-soft:rgba(230,231,238,.08);
+  --accent:#9698F5; --accent-soft:rgba(150,152,245,.14);
+  --good:#5FBE90; --warn:#D6A24C; --bad:#EE8079;
+  --good-bg:rgba(95,190,144,.13); --warn-bg:rgba(214,162,76,.14); --bad-bg:rgba(238,128,121,.13);
+  --run:#5FD1B8; --run-bg:rgba(95,209,184,.11); --run-rule:rgba(95,209,184,.32);
+  --shadow:0 1px 1px rgba(0,0,0,.2),0 3px 6px rgba(0,0,0,.24),0 10px 24px rgba(0,0,0,.28);
+}
+
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;background:var(--paper);color:var(--ink);
+  font-family:"IBM Plex Sans",system-ui,-apple-system,sans-serif;
+  font-size:17px;line-height:1.6;text-wrap:pretty;overflow-wrap:break-word;
+  -webkit-font-smoothing:antialiased;padding-bottom:78px;
+}
+h1,h2,h3,h4{text-wrap:balance;margin:0;line-height:1.15;font-weight:600}
+p{margin:0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* ---- slide plumbing ---- */
+.slide{display:none;max-width:1000px;margin:0 auto;padding:44px 30px 60px;animation:fade .18s ease-out}
+.slide.on{display:block}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.lex{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:11.5px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-faint)}
+.shead{display:flex;flex-direction:column;gap:12px;margin-bottom:30px}
+h2{font-family:Spectral,Georgia,serif;font-size:clamp(1.9rem,4vw,2.6rem);letter-spacing:-.015em}
+.sub{color:var(--ink-soft);max-width:66ch}
+code,.mono{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.88em}
+:not(pre)>code{background:var(--sunk);padding:1px 6px;border-radius:3px}
+
+/* ---- nav ---- */
+nav{
+  position:fixed;left:0;right:0;bottom:0;z-index:50;
+  background:var(--card);border-top:1px solid var(--rule);
+  display:flex;align-items:center;gap:12px;padding:11px 18px;
+  box-shadow:0 -4px 18px rgba(0,0,0,.06);
+}
+nav button{
+  font:inherit;font-size:.92rem;font-weight:600;cursor:pointer;
+  min-height:44px;padding:0 20px;border-radius:4px;
+  border:1px solid var(--rule);background:var(--paper);color:var(--ink);
+}
+nav button:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+nav button:disabled{opacity:.35;cursor:not-allowed}
+nav button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+:root[data-theme="dark"] nav button.primary,
+:root:not([data-theme="light"]) nav button.primary{color:#14151F}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]) nav button.primary{color:#fff}}
+#where{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;cursor:pointer;text-align:center}
+#counter{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.1em;color:var(--ink-faint)}
+#slidename{font-weight:600;font-size:.92rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bar{position:fixed;left:0;bottom:78px;height:3px;background:var(--accent);z-index:51;transition:width .18s ease-out}
+@media (max-width:640px){nav button span.lbl{display:none}nav button{padding:0 15px}}
+
+/* ---- jump menu ---- */
+#menu{
+  position:fixed;inset:auto 0 78px 0;z-index:49;max-height:64vh;overflow-y:auto;
+  background:var(--card);border-top:1px solid var(--rule);display:none;
+  box-shadow:0 -10px 30px rgba(0,0,0,.14);
+}
+#menu.on{display:block}
+#menu ol{margin:0;padding:8px 0;list-style:none;max-width:1000px;margin:0 auto}
+#menu li button{
+  width:100%;text-align:left;font:inherit;background:none;border:0;cursor:pointer;
+  padding:11px 26px;color:var(--ink-soft);display:flex;gap:14px;align-items:baseline;min-height:44px;
+}
+#menu li button:hover{background:var(--accent-soft);color:var(--accent)}
+#menu li button.here{color:var(--accent);font-weight:600}
+#menu li button b{font-family:"IBM Plex Mono",monospace;font-size:11px;font-weight:500;color:var(--ink-faint);width:22px;flex:none}
+
+/* ---- demo blocks ---- */
+.block{border-radius:4px;border:1px solid var(--rule);margin:0 0 16px;overflow:hidden;background:var(--card)}
+.block>.bh{
+  display:flex;align-items:center;gap:10px;padding:9px 16px;
+  border-bottom:1px solid var(--rule-soft);background:var(--sunk);
+}
+.block>.bh .tag{font-family:"IBM Plex Mono",monospace;font-size:11px;font-weight:500;letter-spacing:.12em}
+.block>.bh .hint{font-size:.8rem;color:var(--ink-faint);margin-left:auto}
+.block .bb{padding:16px 18px}
+.block.run{border-color:var(--run-rule)}
+.block.run>.bh{background:var(--run-bg)}
+.block.run>.bh .tag{color:var(--run)}
+.block.say>.bh .tag{color:var(--accent)}
+.block.say{border-color:var(--accent-soft)}
+.block.say .bb{font-size:1.02rem;line-height:1.65}
+.block.say .bb ul{margin:9px 0 0;padding-left:20px}
+.block.say .bb li{margin-bottom:7px}
+.block.say .bb li:last-child{margin-bottom:0}
+
+pre{
+  margin:0;background:var(--sunk);padding:15px 17px;overflow-x:auto;
+  font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.83rem;line-height:1.65;color:var(--ink);
+}
+.block.run pre{background:var(--sunk);cursor:pointer}
+pre .c{color:var(--ink-faint)}
+pre .k{color:var(--accent)}
+pre .g{color:var(--good)}
+pre .w{color:var(--warn)}
+pre .r{color:var(--bad)}
+pre .hl{background:var(--accent-soft);border-radius:2px;padding:0 3px;font-weight:500}
+.copied{font-size:.78rem;color:var(--run);font-family:"IBM Plex Mono",monospace}
+
+/* ---- misc content ---- */
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--rule);border-radius:4px;padding:20px;display:flex;flex-direction:column;gap:9px}
+.card.picked{border-color:var(--accent);box-shadow:var(--shadow)}
+.card h3{font-family:Spectral,Georgia,serif;font-size:1.15rem}
+.card p{font-size:.93rem;color:var(--ink-soft);line-height:1.6}
+.verdict{margin-top:auto;padding-top:11px;border-top:1px solid var(--rule-soft);font-family:"IBM Plex Mono",monospace;font-size:11px;font-weight:500;letter-spacing:.1em;text-transform:uppercase}
+.verdict.no{color:var(--ink-faint)}
+.verdict.yes{color:var(--accent)}
+.tablewrap{overflow-x:auto;border:1px solid var(--rule);border-radius:4px;background:var(--card)}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:.9rem}
+thead th{text-align:left;padding:11px 16px;background:var(--sunk);border-bottom:1px solid var(--rule);white-space:nowrap;font-family:"IBM Plex Mono",monospace;font-size:10.5px;font-weight:500;letter-spacing:.13em;text-transform:uppercase;color:var(--ink-faint)}
+tbody td{padding:12px 16px;border-bottom:1px solid var(--rule-soft);vertical-align:top;line-height:1.5}
+tbody tr:last-child td{border-bottom:0}
+td.num{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mod{font-family:"IBM Plex Mono",monospace;font-weight:500;color:var(--accent);white-space:nowrap}
+.pill{display:inline-flex;align-items:center;padding:3px 10px;border-radius:3px;font-family:"IBM Plex Mono",monospace;font-size:11px;font-weight:500;letter-spacing:.06em}
+.pill.good{background:var(--good-bg);color:var(--good)}
+.pill.warn{background:var(--warn-bg);color:var(--warn)}
+.pill.bad{background:var(--bad-bg);color:var(--bad)}
+.pill.off{background:var(--sunk);color:var(--ink-faint)}
+.pill.on{background:var(--accent-soft);color:var(--accent)}
+.gate{margin-top:14px;padding:16px 18px;border:1px dashed var(--rule);border-radius:4px;font-size:.93rem;color:var(--ink-soft);line-height:1.6}
+.gate b{color:var(--ink)}
+.steps-num{display:flex;flex-direction:column;gap:0;counter-reset:s;border-top:1px solid var(--rule-soft)}
+.steps-num li{list-style:none;display:flex;gap:15px;padding:13px 0;border-bottom:1px solid var(--rule-soft);align-items:baseline}
+.steps-num li::before{counter-increment:s;content:counter(s);font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--accent);flex:none;width:20px;font-weight:500}
+.steps-num{margin:0;padding:0}
+
+/* title slide */
+.title-slide{padding-top:70px}
+h1{font-family:Spectral,Georgia,serif;font-size:clamp(2.8rem,7.5vw,4.8rem);font-weight:600;letter-spacing:-.02em;line-height:1.02}
+h1 em{font-style:italic;font-weight:400;color:var(--accent)}
+.dek{font-family:Spectral,Georgia,serif;font-size:clamp(1.15rem,2.5vw,1.45rem);line-height:1.5;color:var(--ink-soft);max-width:38em;margin-top:20px}
+.entries{display:flex;flex-direction:column;border-top:1px solid var(--rule)}
+.entry{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 30px;padding:22px 0;border-bottom:1px solid var(--rule-soft);align-items:start}
+.headword{grid-column:1/-1;font-family:Spectral,Georgia,serif;font-size:1.4rem;font-weight:600;margin-bottom:12px;display:flex;flex-wrap:wrap;align-items:baseline;gap:12px}
+.headword .gloss{font-family:"IBM Plex Sans",sans-serif;font-size:.83rem;font-weight:400;color:var(--ink-faint)}
+.side{display:flex;flex-direction:column;gap:6px;min-width:0}
+.side .lex{display:flex;align-items:center;gap:7px}
+.dot{width:7px;height:7px;border-radius:50%;flex:none}
+.dot.bad{background:var(--bad)}
+.dot.good{background:var(--good)}
+.rendering{font-family:Spectral,Georgia,serif;font-size:1.15rem;line-height:1.45}
+.rendering.dead{color:var(--ink-faint);text-decoration:line-through;text-decoration-thickness:1px;text-decoration-color:var(--bad)}
+.why{font-size:.85rem;color:var(--ink-soft);line-height:1.5}
+@media (max-width:640px){.entry{grid-template-columns:1fr;gap:18px}}
+</style>
+</head>
+<body>
+<!-- 1 -->
+<section class="slide title-slide" data-name="Title">
+  <div class="lex" style="margin-bottom:24px">GenAI Part 1 &middot; Quick Capstone 12 &middot; Modules 1&ndash;5</div>
+  <h1>The <em>idiom</em><br>problem</h1>
+  <p class="dek">A translation microservice that knows when <span class="mono">break a leg</span> is not about legs &mdash; and admits, in its own output, how sure it is.</p>
+</section>
+
+<!-- 2 -->
+<section class="slide" data-name="Why this exists">
+  <div class="shead">
+    <span class="lex">Open here &middot; no code yet</span>
+    <h2>Word-for-word is not translation</h2>
+    <p class="sub">Every one of these survives a naive translator intact &mdash; and arrives as nonsense. The whole project exists to catch the left column before it ships.</p>
+  </div>
+  <div class="entries">
+    <div class="entry">
+      <div class="headword">break a leg <span class="gloss">en &rarr; es &middot; informal, warm</span></div>
+      <div class="side"><span class="lex"><span class="dot bad"></span>Literal</span><p class="rendering dead">romper una pierna</p><p class="why">Reads as instructing someone to injure themselves. The warmth inverts into a threat.</p></div>
+      <div class="side"><span class="lex"><span class="dot good"></span>Meaning preserved</span><p class="rendering">&iexcl;Mucha suerte!</p><p class="why">Different words entirely. Same speech act: a wish for luck before a performance.</p></div>
+    </div>
+    <div class="entry">
+      <div class="headword">piece of cake <span class="gloss">en &rarr; es &middot; casual</span></div>
+      <div class="side"><span class="lex"><span class="dot bad"></span>Literal</span><p class="rendering dead">trozo de pastel</p><p class="why">A slice of dessert. Grammatically flawless, semantically empty in context.</p></div>
+      <div class="side"><span class="lex"><span class="dot good"></span>Meaning preserved</span><p class="rendering">pan comido</p><p class="why">A real Spanish idiom &mdash; literally &ldquo;eaten bread&rdquo; &mdash; meaning trivially easy.</p></div>
+    </div>
+    <div class="entry">
+      <div class="headword">spill the beans <span class="gloss">en &rarr; es &middot; casual</span></div>
+      <div class="side"><span class="lex"><span class="dot bad"></span>Literal</span><p class="rendering dead">derramar los frijoles</p><p class="why">A kitchen accident. The disclosure meaning disappears without trace.</p></div>
+      <div class="side"><span class="lex"><span class="dot good"></span>Meaning preserved</span><p class="rendering">no sueltes prenda</p><p class="why">Literally &ldquo;don't let go of the garment&rdquo;. Recovers the real instruction: don't reveal it.</p></div>
+    </div>
+  </div>
+  <div class="block say" style="margin-top:24px"><div class="bh"><span class="tag">SAY</span></div><div class="bb">
+    &ldquo;A translator working word-by-word gets every one of these wrong &mdash; and gets them wrong <em>confidently</em>. The grammar is perfect. That's what makes it dangerous.&rdquo;
+    <ul><li>Worth pointing out: the right-hand column is just as untranslatable <em>back</em>. &ldquo;Eaten bread&rdquo; and &ldquo;don't let go of the garment&rdquo; are nonsense in English. The problem is symmetric.</li></ul>
+  </div></div>
+</section>
+
+<!-- 3 -->
+<section class="slide" data-name="The five steps">
+  <div class="shead">
+    <span class="lex">The shape of the session</span>
+    <h2>Five files, in the order you run them</h2>
+    <p class="sub">Each file ends with its own demo block, so you explain one piece and immediately run it. Nothing is a black box for longer than a minute.</p>
+  </div>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Run</th><th>What they see</th><th>Module</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">app/step1_gemini.py</td><td>Is the key alive &mdash; and what an embedding actually <em>is</em></td><td class="mod">&mdash;</td></tr>
+      <tr><td class="mono">app/step2_glossary.py</td><td><b>The Chroma demo.</b> Real distances, and what a bad cutoff costs</td><td class="mod">M4</td></tr>
+      <tr><td class="mono">app/step3_models.py</td><td>Validation accepting and rejecting. No API key needed</td><td class="mod">M2</td></tr>
+      <tr><td class="mono">app/step4_agent.py</td><td><b>The money shot.</b> Same code, two different decisions</td><td class="mod">M1 &middot; M5</td></tr>
+      <tr><td class="mono">app/step5_api.py</td><td>The service, plus docs generated from step 3</td><td class="mod">M3</td></tr>
+    </tbody>
+  </table></div>
+  <div class="block run" style="margin-top:16px"><div class="bh"><span class="tag">RUN &middot; setup, before anyone is watching</span><span class="hint">click to copy</span></div>
+<pre>cd code
+python -m venv .venv &amp;&amp; source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env   <span class="c"># paste your Gemini key inside</span></pre></div>
+  <div class="gate" style="margin-bottom:14px"><b>Run them from the <code>code/</code> folder.</b> Both forms work &mdash; <span class="mono">python app/step2_glossary.py</span> or <span class="mono">python -m app.step2_glossary</span>. Each file carries a two-line <span class="mono">sys.path</span> bootstrap so the direct form does not die with <em>&ldquo;attempted relative import with no known parent package&rdquo;</em> &mdash; a file run on its own has no package for a relative import to point at.</div>
+  <div class="gate"><b>Have n8n already booted in its own terminal</b> (<span class="mono">npx n8n</span>) and port 8000 free. Do not start the session with n8n &mdash; it is the last five minutes and the part most likely to fight you.</div>
+</section>
+
+<!-- 4 -->
+<section class="slide" data-name="STEP 1 — embeddings">
+  <div class="shead">
+    <span class="lex">Step 1 &middot; two minutes</span>
+    <h2>What is an embedding?</h2>
+    <p class="sub">Before any of the clever parts, show them the one idea everything rests on: text becomes numbers, and similar meanings produce similar numbers.</p>
+  </div>
+  <div class="block run"><div class="bh"><span class="tag">RUN</span><span class="hint">click to copy</span></div>
+<pre>python app/step1_gemini.py<span class="c">      # or: python -m app.step1_gemini</span></pre></div>
+  <div class="block"><div class="bh"><span class="tag" style="color:var(--ink-faint)">REAL OUTPUT</span></div>
+<pre><span class="c">--- What one piece of text becomes ---</span>
+  "break a leg"  -&gt;  a list of 768 numbers
+  first six:     [-0.0083, +0.0117, -0.0112, -0.0782, -0.0003, -0.0071, ...]
+
+<span class="c">--- Comparing meanings ---</span>
+  baseline: "break a leg"
+
+    <span class="g">0.8300</span>   wish me luck before the show
+    0.6978   the meeting is at nine
+    0.6489   photosynthesis converts light into chemical energy</pre></div>
+  <div class="block say"><div class="bh"><span class="tag">SAY</span></div><div class="bb">
+    <ul>
+      <li>&ldquo;The winner shares <em>no words at all</em> with the baseline. That's the whole point &mdash; this is meaning-matching, not word-matching. Ctrl-F could never do this.&rdquo;</li>
+      <li>&ldquo;Now notice what's <em>not</em> here: nothing scores near zero. Even photosynthesis gets 0.65. These scores bunch into a narrow band, so &lsquo;that number looks high&rsquo; is a worthless test.&rdquo;</li>
+      <li>&ldquo;What matters is the <em>ranking</em>, and the size of the gap. Hold that thought &mdash; it's why the next step uses a cutoff we measured instead of one that felt about right.&rdquo;</li>
+    </ul>
+  </div></div>
+</section>
+<!-- 5 -->
+<section class="slide" data-name="STEP 2 — Chroma search">
+  <div class="shead">
+    <span class="lex">Step 2 &middot; the demo to lead with</span>
+    <h2>Searching by meaning</h2>
+    <p class="sub">&ldquo;RAG&rdquo; is three steps: embed the corpus, embed the query, return the closest. Eight idioms is small on purpose &mdash; at eight you can print every distance and actually see what the database is doing.</p>
+  </div>
+  <div class="block run"><div class="bh"><span class="tag">RUN</span><span class="hint">click to copy</span></div>
+<pre>python app/step2_glossary.py<span class="c">      # or: python -m app.step2_glossary</span></pre></div>
+  <div class="block"><div class="bh"><span class="tag" style="color:var(--ink-faint)">PART 1 &middot; REAL OUTPUT</span><span class="hint">there is no such thing as "no match"</span></div>
+<pre>searching for: "please send the quarterly report by Friday"
+
+    0.3751   the ball is in your court
+    0.4131   piece of cake
+    0.4195   call it a day
+
+<span class="c">None of those are in the sentence. Chroma has no concept of
+'no match' - it just hands back its three nearest neighbours.
+Every distance is above our 0.3 cutoff, so search()
+correctly returns nothing: []</span></pre></div>
+  <div class="block"><div class="bh"><span class="tag" style="color:var(--ink-faint)">PART 2 &middot; REAL OUTPUT</span><span class="hint">two of these share no words with their match</span></div>
+<pre>  query                       best match              dist
+  --------------------------------------------------------
+  break a leg                 break a leg           0.1595  KEEP
+  piece of cake               piece of cake         0.2116  KEEP
+  spill the beans             spill the beans       0.2199  KEEP
+  <span class="hl">wish me luck                break a leg           0.2729  KEEP</span>
+  <span class="hl">that was really easy        piece of cake         0.2743  KEEP</span></pre></div>
+  <div class="block say"><div class="bh"><span class="tag">SAY</span></div><div class="bb">
+    &ldquo;Look at the last two rows. &lsquo;Wish me luck&rsquo; found &lsquo;break a leg&rsquo;, and they have not one word in common. That works because we embed the phrase <em>and its meaning</em> together &mdash; look at <span class="mono">_describe()</span> in the file.&rdquo;
+  </div></div>
+</section>
+
+<!-- 6 -->
+<section class="slide" data-name="STEP 2b — the cutoff">
+  <div class="shead">
+    <span class="lex">Step 2, part 3 &middot; the best thirty seconds you have</span>
+    <h2>What a bad cutoff costs</h2>
+    <p class="sub">This was a real bug in this project, found by running it. The same file shows you both sides &mdash; no editing required.</p>
+  </div>
+  <div class="block"><div class="bh"><span class="tag" style="color:var(--ink-faint)">REAL OUTPUT &middot; same three phrases, two cutoffs</span></div>
+<pre>  cutoff 0.3  <span class="g">(correct)</span>
+    searched for 3 phrases, got back 3 idioms:
+      - break a leg
+      - piece of cake
+      - spill the beans
+
+  cutoff 0.65  <span class="r">(TOO LOOSE)</span>
+    searched for 3 phrases, got back 7 idioms:
+      - break a leg
+      - <span class="r">cost an arm and a leg   &lt;- was never in the sentence</span>
+      - spill the beans
+      - piece of cake
+      - <span class="r">let the cat out of the bag   &lt;- was never in the sentence</span>
+      - <span class="r">call it a day   &lt;- was never in the sentence</span>
+      - <span class="r">the ball is in your court   &lt;- was never in the sentence</span></pre></div>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Kind of result</th><th>Measured distance</th></tr></thead>
+    <tbody>
+      <tr><td>Real match, exact phrase</td><td class="num">0.16 &ndash; 0.22</td></tr>
+      <tr><td>Real match, paraphrased</td><td class="num">0.25 &ndash; 0.28</td></tr>
+      <tr><td><b>&mdash; the gap, where the cutoff belongs &mdash;</b></td><td class="num"><b>0.30</b></td></tr>
+      <tr><td>Nearest <em>wrong</em> idiom</td><td class="num">0.32 &ndash; 0.40</td></tr>
+      <tr><td>Completely unrelated text</td><td class="num">0.37 and up</td></tr>
+    </tbody>
+  </table></div>
+  <div class="block say" style="margin-top:16px"><div class="bh"><span class="tag">SAY</span></div><div class="bb">
+    &ldquo;Four of those seven idioms were never in the sentence. The model is now being told about &lsquo;the ball is in your court&rsquo; while translating something unrelated &mdash; and a helpful model will try to use what you give it. This is what people mean when they say RAG quality is a <em>retrieval</em> problem, not a model problem.&rdquo;
+    <ul><li>The 0.30 is in a comment in the file, with the measurements, so nobody has to re-derive it.</li></ul>
+  </div></div>
+</section>
+
+<!-- 7 -->
+<section class="slide" data-name="STEP 3 — validation">
+  <div class="shead">
+    <span class="lex">Step 3 &middot; runs with no API key</span>
+    <h2>Two jobs for Pydantic</h2>
+    <p class="sub">The second job is the one people underuse, and it is why step 4 contains no string parsing at all.</p>
+  </div>
+  <div class="block run"><div class="bh"><span class="tag">RUN</span><span class="hint">works offline</span></div>
+<pre>python app/step3_models.py<span class="c">      # or: python -m app.step3_models</span></pre></div>
+  <div class="block"><div class="bh"><span class="tag" style="color:var(--ink-faint)">REAL OUTPUT</span></div>
+<pre><span class="c">--- Accepted ---</span>
+  text        'Break a leg!'   &lt;- whitespace stripped for us
+  tone        'match the source'   &lt;- we never passed this; it defaulted
+
+<span class="c">--- Rejected, and never reaches Gemini ---</span>
+  rejected   empty text                 -&gt; text is empty
+  rejected   2001 characters            -&gt; text is longer than 2000 characters
+  rejected   punctuation in language    -&gt; language must be letters, spaces or hyphens
+  rejected   one-letter language        -&gt; language must be 2 to 30 characters
+
+<span class="c">--- Job 2: the shape we force onto Gemini ---</span>
+  confidence can only ever be: ['high', 'medium', 'low']</pre></div>
+  <div class="cols">
+    <div class="card"><h3>Job 1 &mdash; guard the door</h3><p>Bad input is rejected before we spend a model call on it. Empty text costs nothing to refuse.</p></div>
+    <div class="card picked"><h3>Job 2 &mdash; shape the answer</h3><p>The same library describes what <em>Gemini</em> must return. We don't ask for JSON and hope &mdash; we hand over the schema and the model is structurally unable to reply with anything else.</p></div>
+  </div>
+</section>
+
+<!-- 8 -->
+<section class="slide" data-name="STEP 4 — the money shot">
+  <div class="shead">
+    <span class="lex">Step 4 &middot; the most important 60 seconds</span>
+    <h2>Same code, two decisions</h2>
+    <p class="sub">Two examples through identical code. The only thing that changes is what the agent <em>chooses</em> to do. This one screen proves Module 5.</p>
+  </div>
+  <div class="block run"><div class="bh"><span class="tag">RUN</span><span class="hint">click to copy</span></div>
+<pre>python app/step4_agent.py<span class="c">      # or: python -m app.step4_agent</span></pre></div>
+  <div class="block"><div class="bh"><span class="tag" style="color:var(--ink-faint)">REAL OUTPUT</span><span class="hint">trimmed</span></div>
+<pre><span class="c">EXAMPLE 1   en -&gt; Spanish   (tone: formal)</span>
+IN    The meeting starts at nine tomorrow morning in the small room.
+
+STEP 1  <span class="hl">agent called nothing - it found no idioms here</span>
+        (so the glossary was never even queried)
+
+OUT   La reunión comienza a las nueve mañana por la mañana en la sala pequeña.
+
+STEP 2  confidence      <span class="g">high</span>
+        idioms flagged  none
+
+<span class="c">EXAMPLE 2   en -&gt; Spanish   (tone: casual)</span>
+IN    Break a leg tonight! The presentation is a piece of cake,
+      but don't spill the beans about the merger.
+
+STEP 1  <span class="hl">agent asked to look up: break a leg, piece of cake, spill the beans</span>
+
+OUT   ¡Mucha suerte esta noche! La presentación es pan comido,
+      pero no sueltes la sopa sobre la fusión.
+
+STEP 2  confidence      <span class="g">high</span>
+        idioms flagged (3)
+          - Break a leg
+              problem  Word-for-word it reads as wishing someone an injury.
+              handled  Express its meaning of "good luck" naturally in Spanish.</pre></div>
+  <div class="block say"><div class="bh"><span class="tag">SAY</span></div><div class="bb">
+    <ul>
+      <li>&ldquo;Same function, same prompt, same everything. On the first sentence the model decided there was nothing idiomatic &mdash; so we never touched the database. Zero embedding calls, zero cost.&rdquo;</li>
+      <li>&ldquo;On the second it asked for three specific phrases <em>by name</em>. It chose. That is the difference between an agent and a function I called on a schedule.&rdquo;</li>
+    </ul>
+  </div></div>
+  <div class="gate"><b>Expect different wording from this slide.</b> Temperature is 0.2, so the Spanish phrasing shifts between runs &mdash; you may get <span class="mono">no sueltes prenda</span> instead of <span class="mono">no sueltes la sopa</span>. Both are real. The <em>behaviour</em> is what stays put. Say so before someone spots it.</div>
+</section>
+<!-- 9 -->
+<section class="slide" data-name="Why two Gemini calls">
+  <div class="shead">
+    <span class="lex">Open step4_agent.py on screen</span>
+    <h2>Why Gemini is called twice</h2>
+    <p class="sub">The detail almost everyone gets wrong on their first build. Worth two minutes.</p>
+  </div>
+  <div class="cols">
+    <div class="card"><h3><span class="mono">find_idioms()</span></h3>
+      <p>Gemini gets the <span class="mono">lookup_idioms</span> tool and one narrow job: name the phrases that look non-literal, or say nothing.</p>
+      <p>It never runs the tool. It replies &ldquo;please look up <em>break a leg</em>&rdquo; and our Python does the Chroma search.</p>
+      <span class="verdict yes">tools=[...] &middot; temperature 0.0</span></div>
+    <div class="card"><h3><span class="mono">do_translation()</span></h3>
+      <p>A fresh call with the text plus whatever step 1 turned up. No tools this time.</p>
+      <p><span class="mono">response_schema</span> forces the reply into the Pydantic class from step 3, so <span class="mono">response.parsed</span> gives back a real object.</p>
+      <span class="verdict yes">response_schema=... &middot; temperature 0.2</span></div>
+  </div>
+  <div class="block say" style="margin-top:16px"><div class="bh"><span class="tag">SAY</span></div><div class="bb">
+    &ldquo;Why not one call? Because Gemini will not accept <span class="mono">tools</span> and <span class="mono">response_schema</span> on the same request. You can have an agent that picks tools, <em>or</em> a guaranteed JSON shape &mdash; not both. Splitting it into two calls is how you get both. If you take one thing home from this project, take that.&rdquo;
+  </div></div>
+  <div class="block"><div class="bh"><span class="tag" style="color:var(--ink-faint)">THE PART WORTH READING ALOUD</span><span class="hint">app/step4_agent.py</span></div>
+<pre><span class="c"># Gemini's reply comes back as a list of "parts". Each part is either</span>
+<span class="c"># ordinary text or a request to call a function. We only want the latter.</span>
+parts = response.candidates[0].content.parts <span class="k">or</span> []
+
+phrases = []
+<span class="k">for</span> part <span class="k">in</span> parts:
+    <span class="k">if</span> part.function_call:
+        arguments = part.function_call.args <span class="k">or</span> {}
+        phrase = arguments.get(<span class="g">"phrase"</span>)
+        <span class="k">if</span> phrase:
+            phrases.append(phrase)
+
+<span class="c"># No function calls means the agent looked at the text and decided</span>
+<span class="c"># there was nothing idiomatic in it. We skip the glossary entirely.</span>
+<span class="k">if not</span> phrases:
+    <span class="k">return</span> False, []</pre></div>
+</section>
+
+<!-- 10 -->
+<section class="slide" data-name="Honest confidence">
+  <div class="shead">
+    <span class="lex">Optional beat &middot; two minutes</span>
+    <h2>Making it admit when it's unsure</h2>
+    <p class="sub">A model that always answers &ldquo;high&rdquo; tells you nothing. Rule 4 of the translation prompt spells out what each level means &mdash; here is proof it moves.</p>
+  </div>
+  <div class="block run"><div class="bh"><span class="tag">RUN &middot; needs step 5 running</span><span class="hint">a pun cannot survive translation</span></div>
+<pre>curl -s -X POST localhost:8000/translate \
+  -H 'Content-Type: application/json' \
+  -d '{"text":"Time flies like an arrow; fruit flies like a banana.",
+       "source_lang":"en","target_lang":"Spanish","tone":"playful"}' \
+  | python -m json.tool</pre></div>
+  <div class="block"><div class="bh"><span class="tag" style="color:var(--ink-faint)">REAL OUTPUT</span><span class="hint">run three times</span></div>
+<pre>run 1: <span class="r">LOW</span>     a pun based on the multiple meanings of 'flies'
+               (verb 'to fly' vs. noun 'fruit flies')...
+run 2: <span class="w">MEDIUM</span>  a pun based on the double meaning of 'flies'
+               (verb vs. noun) and 'like' (preposition vs...
+run 3: <span class="r">LOW</span>     a classic English pun that relies on the double
+               meaning of 'flies'...
+
+<span class="c">the translation is fine - it is the joke that cannot cross:</span>
+El tiempo vuela como una flecha; a las moscas de la fruta
+les encantan los plátanos.</pre></div>
+  <div class="block say"><div class="bh"><span class="tag">SAY</span></div><div class="bb">
+    &ldquo;A pun is the one thing translation genuinely cannot carry across. The model renders the literal sense correctly, then tells us the joke is gone. That's what we want &mdash; a confident-sounding wrong translation is worse than an honest &lsquo;low&rsquo;.&rdquo;
+    <ul>
+      <li><b>Promise a drop, not a number.</b> It gives LOW or MEDIUM, never HIGH &mdash; but which one varies. Say &ldquo;watch it come off high&rdquo;, not &ldquo;watch it say medium&rdquo;.</li>
+      <li>Contrast with step 4, which correctly stayed <span class="pill good">HIGH</span> &mdash; Spanish has clean equivalents for all three idioms, so high was the honest answer there.</li>
+    </ul>
+  </div></div>
+</section>
+
+<!-- 11 -->
+<section class="slide" data-name="STEP 5 — the API">
+  <div class="shead">
+    <span class="lex">Step 5 &middot; second terminal</span>
+    <h2>Serve it over HTTP</h2>
+    <p class="sub">Nothing about the translator changes. We are only adding a door, so something other than Python can knock &mdash; which is what n8n does next.</p>
+  </div>
+  <div class="block run"><div class="bh"><span class="tag">RUN &middot; terminal 2</span><span class="hint">leave this running</span></div>
+<pre>python app/step5_api.py<span class="c">      # or: python -m app.step5_api</span></pre></div>
+  <div class="block run"><div class="bh"><span class="tag">RUN &middot; terminal 1</span></div>
+<pre>curl -s localhost:8000/health
+
+curl -s -X POST localhost:8000/translate \
+  -H 'Content-Type: application/json' \
+  -d '{"text":"Break a leg! It is a piece of cake.",
+       "source_lang":"en","target_lang":"Spanish","tone":"casual"}' \
+  | python -m json.tool</pre></div>
+  <div class="block"><div class="bh"><span class="tag" style="color:var(--ink-faint)">REAL OUTPUT</span><span class="hint">trimmed</span></div>
+<pre>{
+  <span class="k">"translation"</span>: <span class="g">"¡Mucha suerte! Es pan comido."</span>,
+  <span class="k">"confidence"</span>: <span class="g">"high"</span>,
+  <span class="k">"tone_preserved"</span>: true,
+  <span class="k">"idioms_flagged"</span>: [ <span class="c">/* 2 entries */</span> ],
+  <span class="hl">"glossary_consulted": true,</span>
+  <span class="hl">"glossary_hits": ["break a leg", "piece of cake"]</span>
+}</pre></div>
+  <div class="block say"><div class="bh"><span class="tag">SAY &amp; SHOW</span></div><div class="bb">
+    <ul>
+      <li>Open <span class="mono">localhost:8000/docs</span>. &ldquo;FastAPI generated that entire page from the Pydantic classes in step 3. Nobody wrote it.&rdquo;</li>
+      <li>Send bad input from the Swagger page &mdash; empty text, or the same language twice. &ldquo;That 422 is step 3 doing its job. Our code never ran, and we never spent a model call on garbage.&rdquo;</li>
+    </ul>
+  </div></div>
+</section>
+<!-- 12 -->
+<section class="slide" data-name="n8n — when and how">
+  <div class="shead">
+    <span class="lex">Module 3 &middot; the ordering matters more than the nodes</span>
+    <h2>When to call n8n, and how</h2>
+    <p class="sub">n8n calls <em>your</em> service, so it can only be the last thing you start. Get this order wrong and you spend the demo debugging a connection refused.</p>
+  </div>
+
+  <div class="block"><div class="bh"><span class="tag" style="color:var(--ink-faint)">THE ORDER &middot; three panes, top to bottom</span></div>
+<pre><span class="c">TERMINAL 2  - start first, leave running</span>
+    python app/step5_api.py            <span class="c"># n8n has nothing to call without this</span>
+
+<span class="c">N8N CANVAS  - then arm the webhook</span>
+    click  Execute workflow            <span class="c"># the button on the canvas</span>
+
+<span class="c">TERMINAL 1  - now fire it</span>
+    curl -X POST localhost:5678/webhook-test/translate \
+      -H 'Content-Type: application/json' \
+      -d '{"text":"Break a leg","source_lang":"en","target_lang":"Spanish"}'</pre></div>
+
+  <div class="block say" style="border-color:var(--bad)"><div class="bh" style="background:var(--bad-bg)"><span class="tag" style="color:var(--bad)">THE TRAP THAT RUINS LIVE DEMOS</span></div><div class="bb">
+    <b>The test webhook is one shot.</b> Clicking <em>Execute workflow</em> arms it for exactly ONE request. It fires, the canvas animates, and then it deregisters itself.
+    <ul>
+      <li>Your second <span class="mono">curl</span> returns <span class="pill bad">404</span> &mdash; <em>&ldquo;the requested webhook is not registered&rdquo;</em>.</li>
+      <li>That is not a broken workflow. You just have to click <b>Execute workflow</b> again before every single call.</li>
+      <li>Verified on your instance: first call 200, next call 404.</li>
+    </ul>
+    Say this out loud <em>before</em> you demo it, so the 404 looks like expertise rather than a failure.
+  </div></div>
+
+  <div class="tablewrap"><table>
+    <thead><tr><th>How you call it</th><th>Needs</th><th>Behaviour</th></tr></thead>
+    <tbody>
+      <tr>
+        <td class="mono">/webhook-test/translate</td>
+        <td>click <b>Execute workflow</b> first</td>
+        <td><b>One shot.</b> Canvas lights up node by node &mdash; the only way the room sees data move. <b>Use this to demo.</b></td>
+      </tr>
+      <tr>
+        <td class="mono">/webhook/translate</td>
+        <td>workflow toggled <b>Active</b></td>
+        <td>Unlimited calls, but runs silently. Nothing animates; results appear in the <b>Executions</b> tab. Use this for real automation.</td>
+      </tr>
+      <tr>
+        <td>The <b>Execute workflow</b> button alone</td>
+        <td>pinned data on the Webhook node</td>
+        <td>No curl at all. Handy fallback if your terminal is not on screen.</td>
+      </tr>
+    </tbody>
+  </table></div>
+
+  <div class="gate"><b>Right now, on your machine:</b> n8n is up on 5678, your translator is up on 8000, and the production webhook returns 404 because the workflow is not toggled Active &mdash; which is correct and expected. Use the test URL and the Execute button.</div>
+</section>
+
+<!-- 13 -->
+<section class="slide" data-name="n8n — wiring it up">
+  <div class="shead">
+    <span class="lex">Last, and least fragile if you leave it last</span>
+    <h2>Wiring up n8n</h2>
+    <p class="sub">Three nodes, zero credentials. The base workflow has no Telegram node on purpose, so a missing bot token cannot break your demo.</p>
+  </div>
+  <ol class="steps-num">
+    <li><span>Open your existing workflow at <span class="mono">localhost:5678</span>. Click the canvas, press <b>&#8984;A</b> then <b>Delete</b>. Importing the file instead would create a <em>second</em> workflow and confuse everyone.</span></li>
+    <li><span>Open <code>n8n/translator_workflow.json</code>, copy all of it, click the empty canvas and press <b>&#8984;V</b>. Three nodes appear, already wired.</span></li>
+    <li><span>Click <b>Execute workflow</b>. The webhook is now listening in test mode.</span></li>
+    <li><span>Fire the test webhook from a terminal. The canvas lights up node by node.</span></li>
+  </ol>
+  <div class="block run" style="margin-top:18px"><div class="bh"><span class="tag">RUN</span><span class="hint">after clicking Execute workflow</span></div>
+<pre>curl -X POST localhost:5678/webhook-test/translate \
+  -H 'Content-Type: application/json' \
+  -d '{"text":"Break a leg, but do not spill the beans.",
+       "source_lang":"en","target_lang":"Spanish"}'</pre></div>
+  <div class="gate"><b>The HTTP node must say <span class="mono">127.0.0.1</span>, not <span class="mono">localhost</span>.</b> n8n runs on Node 17+, which resolves <span class="mono">localhost</span> to IPv6 <span class="mono">::1</span> first &mdash; but uvicorn listens on IPv4 only, so the node fails with <span class="mono">ECONNREFUSED ::1:8000</span>. This bit us on this exact machine. Binding uvicorn to <span class="mono">::</span> does <em>not</em> fix it: on macOS that listens on IPv6 only and breaks every curl aimed at 127.0.0.1. The workflow JSON now uses <span class="mono">http://127.0.0.1:8000/translate</span>. Use <span class="mono">host.docker.internal</span> only if n8n actually runs in a container.</div>
+  <div class="block say" style="margin-top:16px"><div class="bh"><span class="tag">IF IT STILL FAILS</span></div><div class="bb">
+    <ul>
+      <li><b>404 &ldquo;not registered&rdquo;</b> &mdash; you didn't click <b>Execute workflow</b>, or you used <span class="mono">/webhook/</span> instead of <span class="mono">/webhook-test/</span>. The production URL only works when the workflow is toggled Active.</li>
+      <li><b>Connection refused in the HTTP node</b> &mdash; either step 5 isn't running (check terminal 2), or the URL says <span class="mono">localhost</span> instead of <span class="mono">127.0.0.1</span>. Read the error: <span class="mono">::1</span> in it means the IPv6 problem, not a dead server.</li>
+      <li><b>Want Telegram too?</b> Use <code>translator_workflow_telegram.json</code>, add your @BotFather token as a credential, and start n8n with <span class="mono">TELEGRAM_CHAT_ID=... npx n8n</span>.</li>
+    </ul>
+  </div></div>
+</section>
+
+<!-- 14 -->
+<section class="slide" data-name="Questions to expect">
+  <div class="shead">
+    <span class="lex">Last page &middot; prep for the room</span>
+    <h2>Questions you should have an answer for</h2>
+  </div>
+  <div class="cols">
+    <div class="card"><h3>&ldquo;Why not just always look up the glossary?&rdquo;</h3><p>You could. But then nothing is deciding &mdash; you moved the choice into the prompt where you cannot observe or test it, and you burn an embedding call on text that never needed one. Watching <span class="mono">glossary_consulted</span> flip is the proof an agent is present at all.</p></div>
+    <div class="card"><h3>&ldquo;Isn't 8 idioms too small to be RAG?&rdquo;</h3><p>The mechanics are identical at any scale. Eight entries is what lets you print every distance instead of trusting them.</p></div>
+    <div class="card"><h3>&ldquo;Why is confidence sometimes wrong?&rdquo;</h3><p>It is self-reported, and a model's self-assessment is a signal, not a measurement. Useful for routing &mdash; flag anything below <span class="mono">high</span> for a human &mdash; not as a guarantee.</p></div>
+    <div class="card"><h3>&ldquo;What would you build next?&rdquo;</h3><p>Log every <span class="mono">low</span> result with its input. That file becomes both your evaluation set and the list of idioms worth adding. The system tells you how to improve it.</p></div>
+    <div class="card"><h3>&ldquo;Does this cost money?&rdquo;</h3><p>Gemini only. Chroma, FastAPI, n8n Community and Telegram are all free &mdash; provided you self-host n8n. The cloud offer is a 14-day trial.</p></div>
+    <div class="card"><h3>&ldquo;Would this work for any language?&rdquo;</h3><p>The glossary is English-source only. Idioms in the <em>target</em> language rely on the model's own knowledge, not retrieval &mdash; which is exactly why the confidence field matters.</p></div>
+  </div>
+</section>
+
+<nav>
+  <button id="prev" aria-label="Previous page">&larr;<span class="lbl"> Prev</span></button>
+  <div id="where" role="button" tabindex="0" aria-label="Show contents">
+    <span id="counter"></span>
+    <span id="slidename"></span>
+  </div>
+  <button id="next" class="primary" aria-label="Next page"><span class="lbl">Next </span>&rarr;</button>
+</nav>
+<div id="bar"></div>
+<div id="menu"><ol id="menulist"></ol></div>
+
+<script>
+(function () {
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var total = slides.length;
+  var prev = document.getElementById('prev');
+  var next = document.getElementById('next');
+  var counter = document.getElementById('counter');
+  var slidename = document.getElementById('slidename');
+  var bar = document.getElementById('bar');
+  var menu = document.getElementById('menu');
+  var menulist = document.getElementById('menulist');
+  var where = document.getElementById('where');
+  var current = 0;
+
+  // Remember which page we were on, so a refresh mid-demo does not lose your place.
+  try {
+    var saved = parseInt(localStorage.getItem('idiom-deck-page'), 10);
+    if (!isNaN(saved) && saved >= 0 && saved < total) current = saved;
+  } catch (e) { /* private window, or site data blocked */ }
+
+  slides.forEach(function (slide, i) {
+    var li = document.createElement('li');
+    var button = document.createElement('button');
+    var num = document.createElement('b');
+    num.textContent = String(i + 1);
+    button.appendChild(num);
+    button.appendChild(document.createTextNode(slide.dataset.name || ('Page ' + (i + 1))));
+    button.addEventListener('click', function () { go(i); closeMenu(); });
+    li.appendChild(button);
+    menulist.appendChild(li);
+  });
+
+  function go(i) {
+    current = Math.max(0, Math.min(total - 1, i));
+    slides.forEach(function (s, n) { s.classList.toggle('on', n === current); });
+    counter.textContent = (current + 1) + ' / ' + total;
+    slidename.textContent = slides[current].dataset.name || '';
+    bar.style.width = ((current + 1) / total * 100) + '%';
+    prev.disabled = current === 0;
+    next.disabled = current === total - 1;
+    Array.prototype.forEach.call(menulist.querySelectorAll('button'), function (b, n) {
+      b.classList.toggle('here', n === current);
+    });
+    window.scrollTo(0, 0);
+    try { localStorage.setItem('idiom-deck-page', String(current)); } catch (e) {}
+  }
+
+  function closeMenu() { menu.classList.remove('on'); }
+  function toggleMenu() { menu.classList.toggle('on'); }
+
+  prev.addEventListener('click', function () { go(current - 1); closeMenu(); });
+  next.addEventListener('click', function () { go(current + 1); closeMenu(); });
+  where.addEventListener('click', toggleMenu);
+  where.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleMenu(); }
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    var tag = (e.target.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea') return;
+    if (e.key === 'ArrowRight' || e.key === 'PageDown') { go(current + 1); closeMenu(); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { go(current - 1); closeMenu(); }
+    else if (e.key === 'Home') { go(0); closeMenu(); }
+    else if (e.key === 'End') { go(total - 1); closeMenu(); }
+    else if (e.key === 'm' || e.key === 'M') { toggleMenu(); }
+    else if (e.key === 'Escape') { closeMenu(); }
+  });
+
+  // Click a RUN block to copy the command. Falls back to selecting the text
+  // when the clipboard API is unavailable (it often is inside a sandbox).
+  Array.prototype.forEach.call(document.querySelectorAll('.block.run pre'), function (pre) {
+    pre.addEventListener('click', function () {
+      var hint = pre.parentNode.querySelector('.hint');
+      // Strip the shell comments so what lands on the clipboard actually runs.
+      var text = pre.innerText.split('\n').map(function (line) {
+        return line.replace(/\s*#.*$/, '');
+      }).join('\n').trim();
+      function flash(msg) {
+        if (!hint) return;
+        var old = hint.textContent;
+        hint.textContent = msg;
+        hint.classList.add('copied');
+        setTimeout(function () { hint.textContent = old; hint.classList.remove('copied'); }, 1600);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () { flash('copied'); }, function () { select(); });
+      } else { select(); }
+      function select() {
+        var range = document.createRange();
+        range.selectNodeContents(pre);
+        var sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+        flash('selected — press ⌘C');
+      }
+    });
+  });
+
+  go(current);
+})();
+</script>
+</body>
+</html>

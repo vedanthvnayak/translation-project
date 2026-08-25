@@ -1,0 +1,50 @@
+[
+  {
+    "phrase": "break a leg",
+    "meaning": "Good luck — said before a performance.",
+    "literal_trap": "Translated word-for-word it reads as wishing someone a physical injury.",
+    "register": "informal, warm"
+  },
+  {
+    "phrase": "piece of cake",
+    "meaning": "Something very easy to do.",
+    "literal_trap": "Becomes a dessert reference with no idiomatic meaning in most languages.",
+    "register": "casual"
+  },
+  {
+    "phrase": "spill the beans",
+    "meaning": "Reveal a secret, usually accidentally.",
+    "literal_trap": "Reads as a kitchen accident rather than a disclosure.",
+    "register": "casual"
+  },
+  {
+    "phrase": "under the weather",
+    "meaning": "Feeling mildly ill.",
+    "literal_trap": "Suggests a physical position relative to weather; loses the health meaning entirely.",
+    "register": "neutral, softening"
+  },
+  {
+    "phrase": "cost an arm and a leg",
+    "meaning": "Be extremely expensive.",
+    "literal_trap": "Reads as a description of bodily harm or a literal price in limbs.",
+    "register": "informal, emphatic"
+  },
+  {
+    "phrase": "let the cat out of the bag",
+    "meaning": "Disclose a secret prematurely.",
+    "literal_trap": "Becomes a story about an animal; the disclosure meaning disappears.",
+    "register": "casual"
+  },
+  {
+    "phrase": "call it a day",
+    "meaning": "Stop working on something for now.",
+    "literal_trap": "Reads as naming or labelling a day rather than ending work.",
+    "register": "neutral, workplace"
+  },
+  {
+    "phrase": "the ball is in your court",
+    "meaning": "It is now your turn to act or decide.",
+    "literal_trap": "Becomes a sports statement and loses the sense of transferred responsibility.",
+    "register": "neutral, business"
+  }
+]
